@@ -44,14 +44,14 @@ export interface CardAnalysis {
 
 // Player color options
 export const PLAYER_COLORS = [
-  "#6366f1", // Indigo
-  "#ec4899", // Pink
-  "#10b981", // Emerald
+  "#ef4444", // Red
+  "#3b82f6", // Blue
+  "#22c55e", // Green
   "#f59e0b", // Amber
   "#8b5cf6", // Violet
-  "#ef4444", // Red
+  "#ec4899", // Pink
   "#06b6d4", // Cyan
-  "#84cc16", // Lime
+  "#f97316", // Orange
 ]
 
 // Suit symbols and colors

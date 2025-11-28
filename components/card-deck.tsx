@@ -9,11 +9,18 @@ interface CardDeckProps {
   selectedCard: Card | null
   onCardSelect: (card: Card) => void
   showProbability?: boolean
+  disabledCards?: Set<string>
 }
 
 const suits: Suit[] = ["HEARTS", "DIAMONDS", "CLUBS", "SPADES"]
 
-export function CardDeck({ cardAnalysis, selectedCard, onCardSelect, showProbability = true }: CardDeckProps) {
+export function CardDeck({
+  cardAnalysis,
+  selectedCard,
+  onCardSelect,
+  showProbability = true,
+  disabledCards = new Set(),
+}: CardDeckProps) {
   const deck = generateDeck()
   const cardsBySuit = suits.map((suit) => ({
     suit,
@@ -39,6 +46,7 @@ export function CardDeck({ cardAnalysis, selectedCard, onCardSelect, showProbabi
               const key = getCardKey(card)
               const analysis = cardAnalysis.get(key)
               const isSelected = selectedCard?.suit === card.suit && selectedCard?.value === card.value
+              const isDisabledForPlayer = disabledCards.has(key)
 
               return (
                 <PlayingCard
@@ -49,6 +57,7 @@ export function CardDeck({ cardAnalysis, selectedCard, onCardSelect, showProbabi
                   onPress={onCardSelect}
                   showProbability={showProbability}
                   size="medium"
+                  disabled={isDisabledForPlayer}
                 />
               )
             })}

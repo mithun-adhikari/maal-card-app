@@ -45,7 +45,8 @@ export function PlayingCard({
         "bg-card hover:bg-card/80",
         sizeClasses[size],
         probability === "IMPOSSIBLE" && "opacity-30 cursor-not-allowed border-destructive/50 bg-destructive/10",
-        probability === "VERY_LIKELY" && "pulse-likely",
+        disabled && probability !== "IMPOSSIBLE" && "opacity-50 cursor-not-allowed border-muted bg-muted/20",
+        probability === "VERY_LIKELY" && !disabled && "pulse-likely",
         isSelected
           ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary scale-105"
           : "border-border hover:border-muted-foreground",
@@ -53,7 +54,7 @@ export function PlayingCard({
       )}
       style={{
         boxShadow:
-          showProbability && probability !== "IMPOSSIBLE" && probability !== "POSSIBLE"
+          showProbability && probability !== "IMPOSSIBLE" && probability !== "POSSIBLE" && !disabled
             ? `0 0 8px ${probConfig.color}40`
             : undefined,
       }}
@@ -67,11 +68,25 @@ export function PlayingCard({
       </span>
 
       {/* Probability indicator dot */}
-      {showProbability && probability !== "POSSIBLE" && (
+      {showProbability && probability !== "POSSIBLE" && !disabled && (
         <div
           className={cn("absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-background")}
           style={{ backgroundColor: probConfig.color }}
         />
+      )}
+
+      {disabled && probability !== "IMPOSSIBLE" && (
+        <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-primary flex items-center justify-center">
+          <svg
+            className="h-2 w-2 text-primary-foreground"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={3}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
       )}
     </button>
   )

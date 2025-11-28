@@ -21,6 +21,7 @@ interface GameState {
 
   // Actions
   createNewGame: () => void
+  resetGameKeepPlayers: () => void
   endGame: () => void
 
   // Player management
@@ -40,6 +41,8 @@ interface GameState {
   // Analysis
   runAnalysis: () => void
 
+  getPlayerActionedCards: (playerId: string) => Set<string>
+
   // Settings
   setSoundEnabled: (enabled: boolean) => void
   setHapticEnabled: (enabled: boolean) => void
@@ -47,6 +50,8 @@ interface GameState {
 
   // Reset
   resetGame: () => void
+
+  isGameInProgress: () => boolean
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 15)
@@ -70,7 +75,30 @@ export const useGameStore = create<GameState>()(
           startTime: Date.now(),
           isActive: true,
         }
-        set({ currentSession: newSession, cardAnalysis: new Map() })
+        set({ currentSession: newSession, cardAnalysis: new Map(), selectedPlayerId: null, selectedCard: null })
+      },
+
+      resetGameKeepPlayers: () => {
+        set((state) => {
+          if (!state.currentSession) return state
+          // Keep players but reset their maal status
+          const resetPlayers = state.currentSession.players.map((p) => ({
+            ...p,
+            hasSeenMaal: false,
+          }))
+          return {
+            currentSession: {
+              id: generateId(),
+              players: resetPlayers,
+              actions: [],
+              startTime: Date.now(),
+              isActive: true,
+            },
+            cardAnalysis: new Map(),
+            selectedPlayerId: null,
+            selectedCard: null,
+          }
+        })
       },
 
       endGame: () => {
@@ -83,7 +111,10 @@ export const useGameStore = create<GameState>()(
         set((state) => {
           if (!state.currentSession) return state
           const existingColors = state.currentSession.players.map((p) => p.color)
-          const availableColor = PLAYER_COLORS.find((c) => !existingColors.includes(c)) || PLAYER_COLORS[0]
+          // Find first available color that isn't already used
+          const availableColor =
+            PLAYER_COLORS.find((c) => !existingColors.includes(c)) ||
+            PLAYER_COLORS[state.currentSession.players.length % PLAYER_COLORS.length]
 
           const newPlayer: Player = {
             id: generateId(),
@@ -196,6 +227,14 @@ export const useGameStore = create<GameState>()(
         set({ cardAnalysis: analysis })
       },
 
+      getPlayerActionedCards: (playerId: string) => {
+        const state = get()
+        if (!state.currentSession) return new Set<string>()
+
+        const playerActions = state.currentSession.actions.filter((a) => a.playerId === playerId)
+        return new Set(playerActions.map((a) => getCardKey(a.card)))
+      },
+
       setSoundEnabled: (enabled: boolean) => {
         set({ soundEnabled: enabled })
       },
@@ -216,6 +255,12 @@ export const useGameStore = create<GameState>()(
           cardAnalysis: new Map(),
         })
       },
+
+      isGameInProgress: () => {
+        const state = get()
+        if (!state.currentSession) return false
+        return state.currentSession.players.length > 0 || state.currentSession.actions.length > 0
+      },
     }),
     {
       name: "maal-game-storage",
@@ -228,6 +273,8 @@ export const useGameStore = create<GameState>()(
     },
   ),
 )
+
+// ... existing code (analyzeMaalProbabilities function stays the same) ...
 
 // Maal Analysis Engine
 function analyzeMaalProbabilities(actions: GameAction[], players: Player[]): Map<string, CardAnalysis> {

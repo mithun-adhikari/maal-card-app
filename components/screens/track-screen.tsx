@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useGameStore } from "@/lib/game-store"
 import { PlayerChip } from "@/components/player-chip"
 import { CardDeck } from "@/components/card-deck"
@@ -8,10 +8,16 @@ import { QuickActionBar } from "@/components/quick-action-bar"
 import { ActionTimeline } from "@/components/action-timeline"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { AlertCircle, History, ChevronDown, ChevronUp, Sparkles } from "lucide-react"
+import { AlertCircle, History, ChevronDown, ChevronUp, Sparkles, BarChart3 } from "lucide-react"
 import type { Card as CardType } from "@/lib/types"
+import { getCardKey } from "@/lib/types"
+import type { TabType } from "@/components/bottom-navigation"
 
-export function TrackScreen() {
+interface TrackScreenProps {
+  onNavigate?: (tab: TabType) => void
+}
+
+export function TrackScreen({ onNavigate }: TrackScreenProps) {
   const {
     currentSession,
     cardAnalysis,
@@ -43,6 +49,12 @@ export function TrackScreen() {
       navigator.vibrate(10)
     }
   }
+
+  const playerActionedCards = useMemo(() => {
+    if (!currentSession || !selectedPlayerId) return new Set<string>()
+    const playerActions = currentSession.actions.filter((a) => a.playerId === selectedPlayerId)
+    return new Set(playerActions.map((a) => getCardKey(a.card)))
+  }, [currentSession, selectedPlayerId])
 
   if (!currentSession) {
     return (
@@ -108,6 +120,13 @@ export function TrackScreen() {
         </CardContent>
       </Card>
 
+      {currentSession.actions.length > 0 && onNavigate && (
+        <Button onClick={() => onNavigate("analysis")} className="w-full gap-2" variant="outline">
+          <BarChart3 size={18} />
+          View Analysis
+        </Button>
+      )}
+
       {/* Action history toggle */}
       {currentSession.actions.length > 0 && (
         <button
@@ -153,6 +172,7 @@ export function TrackScreen() {
               selectedCard={selectedCard}
               onCardSelect={handleCardSelect}
               showProbability
+              disabledCards={playerActionedCards}
             />
           </CardContent>
         </Card>

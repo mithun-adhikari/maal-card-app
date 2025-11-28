@@ -3,22 +3,29 @@
 import { useState } from "react"
 import { useGameStore } from "@/lib/game-store"
 import { PlayerCard } from "@/components/player-card"
-import { FloatingActionButton } from "@/components/floating-action-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
-import { UserPlus, X, Check, AlertCircle, Users, Eye, EyeOff } from "lucide-react"
+import { UserPlus, X, Check, AlertCircle, Users, Eye, EyeOff, BarChart3 } from "lucide-react"
+import type { TabType } from "@/components/bottom-navigation"
 
-export function PlayersScreen() {
+interface PlayersScreenProps {
+  onNavigate?: (tab: TabType) => void
+}
+
+export function PlayersScreen({ onNavigate }: PlayersScreenProps) {
   const { currentSession, addPlayer, removePlayer, toggleMaalStatus, updatePlayer, createNewGame } = useGameStore()
   const [isAddingPlayer, setIsAddingPlayer] = useState(false)
   const [newPlayerName, setNewPlayerName] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleAddPlayer = () => {
-    if (newPlayerName.trim()) {
+    if (newPlayerName.trim() && !isSubmitting) {
+      setIsSubmitting(true)
       addPlayer(newPlayerName.trim())
       setNewPlayerName("")
       setIsAddingPlayer(false)
+      setIsSubmitting(false)
     }
   }
 
@@ -72,6 +79,13 @@ export function PlayersScreen() {
           </CardContent>
         </Card>
       </div>
+
+      {currentSession.actions.length > 0 && onNavigate && (
+        <Button onClick={() => onNavigate("analysis")} className="w-full gap-2" variant="outline">
+          <BarChart3 size={18} />
+          View Analysis
+        </Button>
+      )}
 
       {/* Info card */}
       <Card className="bg-primary/5 border-primary/20">
@@ -131,69 +145,71 @@ export function PlayersScreen() {
         </div>
       )}
 
-      {/* Empty state */}
-      {currentSession.players.length === 0 && (
+      {currentSession.players.length === 0 && !isAddingPlayer && (
         <Card className="bg-card border-border border-dashed">
           <CardContent className="p-8 text-center">
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
               <UserPlus size={32} className="text-muted-foreground" />
             </div>
             <h3 className="font-semibold mb-2">No Players Yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Add 2-6 players to start tracking the game. Tap the + button below.
+            <p className="text-sm text-muted-foreground mb-4">Add 2-6 players to start tracking the game.</p>
+            <Button onClick={() => setIsAddingPlayer(true)} className="gap-2">
+              <UserPlus size={18} />
+              Add First Player
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {isAddingPlayer && (
+        <Card className="bg-card border-border">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-1 text-center">Add New Player</h3>
+            <p className="text-sm text-muted-foreground mb-4 text-center">
+              Enter the player&apos;s name to add them to the game.
+            </p>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Player name (e.g., John)"
+                value={newPlayerName}
+                onChange={(e) => setNewPlayerName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddPlayer()}
+                autoFocus
+                className="flex-1 h-12"
+                maxLength={20}
+              />
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  setIsAddingPlayer(false)
+                  setNewPlayerName("")
+                }}
+                className="h-12 w-12"
+              >
+                <X size={20} />
+              </Button>
+              <Button
+                size="icon"
+                onClick={handleAddPlayer}
+                disabled={!newPlayerName.trim() || isSubmitting}
+                className="h-12 w-12"
+              >
+                <Check size={20} />
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground mt-3 text-center">
+              {currentSession.players.length}/6 players added
             </p>
           </CardContent>
         </Card>
       )}
 
-      {/* Add player modal */}
-      {isAddingPlayer && (
-        <>
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setIsAddingPlayer(false)} />
-          <div className="fixed bottom-0 left-0 right-0 z-50 slide-up safe-bottom">
-            <div className="bg-card rounded-t-3xl border-t border-border max-w-lg mx-auto">
-              <div className="flex justify-center pt-3 pb-2">
-                <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-              </div>
-              <div className="px-4 pb-6">
-                <h3 className="text-lg font-semibold mb-1">Add New Player</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Enter the player&apos;s name to add them to the game.
-                </p>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Player name (e.g., John)"
-                    value={newPlayerName}
-                    onChange={(e) => setNewPlayerName(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleAddPlayer()}
-                    autoFocus
-                    className="flex-1 h-12"
-                    maxLength={20}
-                  />
-                  <Button size="icon" variant="ghost" onClick={() => setIsAddingPlayer(false)} className="h-12 w-12">
-                    <X size={20} />
-                  </Button>
-                  <Button size="icon" onClick={handleAddPlayer} disabled={!newPlayerName.trim()} className="h-12 w-12">
-                    <Check size={20} />
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-3 text-center">
-                  {currentSession.players.length}/6 players added
-                </p>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* FAB */}
-      {currentSession.players.length < 6 && (
-        <FloatingActionButton
-          onClick={() => setIsAddingPlayer(true)}
-          icon={<UserPlus size={24} />}
-          extended={currentSession.players.length === 0}
-          label={currentSession.players.length === 0 ? "Add Player" : undefined}
-        />
+      {currentSession.players.length > 0 && currentSession.players.length < 6 && !isAddingPlayer && (
+        <Button onClick={() => setIsAddingPlayer(true)} className="w-full gap-2" variant="outline">
+          <UserPlus size={18} />
+          Add Player ({currentSession.players.length}/6)
+        </Button>
       )}
     </div>
   )

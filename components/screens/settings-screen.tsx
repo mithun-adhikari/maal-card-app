@@ -5,14 +5,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Volume2, Vibrate, Moon, Sun, Trash2, HelpCircle, Info, ExternalLink } from "lucide-react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useTheme } from "next-themes"
 
 export function SettingsScreen() {
-  const { soundEnabled, hapticEnabled, theme, setSoundEnabled, setHapticEnabled, setTheme, resetGame, currentSession } =
-    useGameStore()
+  const { soundEnabled, hapticEnabled, setSoundEnabled, setHapticEnabled, resetGame, currentSession } = useGameStore()
 
   const [showTutorial, setShowTutorial] = useState(false)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
+
+  const { theme, setTheme, resolvedTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const isDark = mounted ? resolvedTheme === "dark" : true
 
   return (
     <div className="px-4 pb-24 space-y-4">
@@ -46,7 +55,7 @@ export function SettingsScreen() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              {theme === "dark" ? (
+              {isDark ? (
                 <Moon size={20} className="text-muted-foreground" />
               ) : (
                 <Sun size={20} className="text-muted-foreground" />
@@ -56,7 +65,7 @@ export function SettingsScreen() {
                 <p className="text-xs text-muted-foreground">Use dark appearance</p>
               </div>
             </div>
-            <Switch checked={theme === "dark"} onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")} />
+            <Switch checked={isDark} onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")} />
           </div>
         </CardContent>
       </Card>

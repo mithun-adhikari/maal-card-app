@@ -5,11 +5,12 @@ import { PlayingCard } from "@/components/playing-card"
 import { PlayerChip } from "@/components/player-chip"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Play, Users, Layers, TrendingUp } from "lucide-react"
+import { Play, Users, Layers, TrendingUp, BarChart3 } from "lucide-react"
 import { getCardKey, VALUE_NAMES, SUIT_CONFIG } from "@/lib/types"
+import type { TabType } from "@/components/bottom-navigation"
 
 interface DashboardScreenProps {
-  onNavigate: (tab: "players" | "track" | "analysis") => void
+  onNavigate: (tab: TabType) => void
 }
 
 export function DashboardScreen({ onNavigate }: DashboardScreenProps) {
@@ -73,6 +74,13 @@ export function DashboardScreen({ onNavigate }: DashboardScreenProps) {
           </CardContent>
         </Card>
       </div>
+
+      {currentSession.actions.length > 0 && (
+        <Button onClick={() => onNavigate("analysis")} className="w-full gap-2" variant="outline">
+          <BarChart3 size={18} />
+          View Full Analysis
+        </Button>
+      )}
 
       {/* Players who know Maal */}
       {currentSession.players.length > 0 && (
@@ -156,10 +164,10 @@ export function DashboardScreen({ onNavigate }: DashboardScreenProps) {
                       </p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="font-bold" style={{ color: isRed ? "#ef4444" : "#fafafa" }}>
+                      <span className="font-bold" style={{ color: isRed ? "#ef4444" : "var(--foreground)" }}>
                         {VALUE_NAMES[action.card.value]}
                       </span>
-                      <span style={{ color: isRed ? "#ef4444" : "#fafafa" }}>{suitConfig.symbol}</span>
+                      <span style={{ color: isRed ? "#ef4444" : "var(--foreground)" }}>{suitConfig.symbol}</span>
                     </div>
                   </div>
                 )

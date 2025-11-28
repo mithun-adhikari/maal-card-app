@@ -12,7 +12,15 @@ import { SettingsScreen } from "@/components/screens/settings-screen"
 
 export default function MaalGuessApp() {
   const [activeTab, setActiveTab] = useState<TabType>("dashboard")
-  const { currentSession, createNewGame, undoLastAction, resetGame, runAnalysis } = useGameStore()
+  const {
+    currentSession,
+    createNewGame,
+    resetGameKeepPlayers,
+    undoLastAction,
+    resetGame,
+    runAnalysis,
+    isGameInProgress,
+  } = useGameStore()
 
   // Run analysis on mount
   useEffect(() => {
@@ -38,9 +46,9 @@ export default function MaalGuessApp() {
       case "dashboard":
         return <DashboardScreen onNavigate={setActiveTab} />
       case "players":
-        return <PlayersScreen />
+        return <PlayersScreen onNavigate={setActiveTab} />
       case "track":
-        return <TrackScreen />
+        return <TrackScreen onNavigate={setActiveTab} />
       case "analysis":
         return <AnalysisScreen />
       case "settings":
@@ -55,10 +63,12 @@ export default function MaalGuessApp() {
       <AppHeader
         activeTab={activeTab}
         onNewGame={createNewGame}
+        onNewRound={resetGameKeepPlayers}
         onUndo={undoLastAction}
         onShare={handleShare}
         onReset={resetGame}
         hasActions={(currentSession?.actions.length ?? 0) > 0}
+        isGameInProgress={isGameInProgress()}
       />
 
       <main className="pt-2">{renderScreen()}</main>
