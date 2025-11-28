@@ -32,6 +32,7 @@ interface GameState {
 
   // Card tracking
   recordAction: (playerId: string, card: Card, actionType: "DISCARD" | "PICK") => void
+  recordGlobalOverride: (card: Card) => void
   undoLastAction: () => void
 
   // UI
@@ -198,6 +199,29 @@ export const useGameStore = create<GameState>()(
         get().runAnalysis()
       },
 
+      recordGlobalOverride: (card: Card) => {
+        set((state) => {
+          if (!state.currentSession) return state
+          const newAction: GameAction = {
+            id: generateId(),
+            playerId: "SYSTEM",
+            card,
+            actionType: "GLOBAL_OVERRIDE",
+            timestamp: Date.now(),
+            gameSessionId: state.currentSession.id,
+            isGlobalOverride: true,
+          }
+          return {
+            currentSession: {
+              ...state.currentSession,
+              actions: [...state.currentSession.actions, newAction],
+            },
+            selectedCard: null,
+          }
+        })
+        get().runAnalysis()
+      },
+
       undoLastAction: () => {
         set((state) => {
           if (!state.currentSession || state.currentSession.actions.length === 0) return state
@@ -274,8 +298,6 @@ export const useGameStore = create<GameState>()(
   ),
 )
 
-// ... existing code (analyzeMaalProbabilities function stays the same) ...
-
 // Maal Analysis Engine
 function analyzeMaalProbabilities(actions: GameAction[], players: Player[]): Map<string, CardAnalysis> {
   const deck = generateDeck()
@@ -291,9 +313,44 @@ function analyzeMaalProbabilities(actions: GameAction[], players: Player[]): Map
     reasons.set(key, [])
   })
 
-  // Get players who know Maal
+  // Get players who know Maal and who don't
   const maalKnowers = players.filter((p) => p.hasSeenMaal && p.isActive)
+  const nonMaalKnowers = players.filter((p) => !p.hasSeenMaal && p.isActive)
   const maalKnowerIds = new Set(maalKnowers.map((p) => p.id))
+  const nonMaalKnowerIds = new Set(nonMaalKnowers.map((p) => p.id))
+
+  // Track discards by non-Maal knowers for 3x rule
+  const nonMaalKnowerDiscardCount = new Map<string, number>()
+
+  // Process global overrides first (tunnela) - only eliminates that specific card
+  actions
+    .filter((action) => action.isGlobalOverride || action.actionType === "GLOBAL_OVERRIDE")
+    .forEach((action) => {
+      const key = getCardKey(action.card)
+      absoluteEliminations.add(key)
+      const existingReasons = reasons.get(key) || []
+      existingReasons.push(`Tunnela shown - card confirmed not Maal`)
+      reasons.set(key, existingReasons)
+    })
+
+  // Process discards from non-Maal knowers (count for 3x rule)
+  actions
+    .filter((action) => nonMaalKnowerIds.has(action.playerId) && action.actionType === "DISCARD")
+    .forEach((action) => {
+      const key = getCardKey(action.card)
+      const count = (nonMaalKnowerDiscardCount.get(key) || 0) + 1
+      nonMaalKnowerDiscardCount.set(key, count)
+    })
+
+  // Check 3x discard rule - if same card discarded 3 times by non-Maal knowers, eliminate it
+  nonMaalKnowerDiscardCount.forEach((count, cardKey) => {
+    if (count >= 3) {
+      absoluteEliminations.add(cardKey)
+      const existingReasons = reasons.get(cardKey) || []
+      existingReasons.push(`Discarded ${count} times - confirmed not Maal`)
+      reasons.set(cardKey, existingReasons)
+    }
+  })
 
   // Process actions from Maal knowers
   const maalKnowerActions = actions.filter((action) => maalKnowerIds.has(action.playerId))

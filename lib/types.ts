@@ -20,9 +20,10 @@ export interface GameAction {
   id: string
   playerId: string
   card: Card
-  actionType: "DISCARD" | "PICK"
+  actionType: "DISCARD" | "PICK" | "GLOBAL_OVERRIDE"
   timestamp: number
   gameSessionId: string
+  isGlobalOverride?: boolean
 }
 
 export interface GameSession {
@@ -112,4 +113,14 @@ export function getCardKey(card: Card): string {
 export function parseCardKey(key: string): Card {
   const [suit, value] = key.split("-")
   return { suit: suit as Suit, value: Number.parseInt(value) as CardValue }
+}
+
+export function getCardImagePath(card: Card): string {
+  const suitMap: Record<Suit, string> = {
+    HEARTS: "heart",
+    DIAMONDS: "diamond",
+    CLUBS: "club",
+    SPADES: "spade",
+  }
+  return `/cards/${suitMap[card.suit]}_${card.value}.png`
 }

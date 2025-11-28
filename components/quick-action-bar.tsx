@@ -11,9 +11,17 @@ interface QuickActionBarProps {
   onPick: () => void
   playerName?: string
   visible: boolean
+  showPickOption?: boolean
 }
 
-export function QuickActionBar({ selectedCard, onDiscard, onPick, playerName, visible }: QuickActionBarProps) {
+export function QuickActionBar({
+  selectedCard,
+  onDiscard,
+  onPick,
+  playerName,
+  visible,
+  showPickOption = true,
+}: QuickActionBarProps) {
   if (!visible || !selectedCard) return null
 
   const suitConfig = SUIT_CONFIG[selectedCard.suit]
@@ -31,8 +39,8 @@ export function QuickActionBar({ selectedCard, onDiscard, onPick, playerName, vi
           </span>
         </div>
 
-        {/* Action buttons */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Action buttons - conditionally show pick option */}
+        <div className={cn("grid gap-3", showPickOption ? "grid-cols-2" : "grid-cols-1")}>
           <button
             onClick={onDiscard}
             className={cn(
@@ -44,22 +52,24 @@ export function QuickActionBar({ selectedCard, onDiscard, onPick, playerName, vi
           >
             <ArrowDownToLine size={24} />
             <span className="font-semibold text-sm">Discarded</span>
-            <span className="text-xs opacity-70">Eliminates this card</span>
+            <span className="text-xs opacity-70">{showPickOption ? "Eliminates this card" : "Track for 3x rule"}</span>
           </button>
 
-          <button
-            onClick={onPick}
-            className={cn(
-              "flex flex-col items-center justify-center gap-2 p-4 rounded-xl",
-              "bg-accent/10 text-accent border-2 border-accent/30",
-              "transition-all active:scale-95 hover:bg-accent/20",
-              "touch-manipulation",
-            )}
-          >
-            <ArrowUpFromLine size={24} />
-            <span className="font-semibold text-sm">Picked</span>
-            <span className="text-xs opacity-70">Boosts probability</span>
-          </button>
+          {showPickOption && (
+            <button
+              onClick={onPick}
+              className={cn(
+                "flex flex-col items-center justify-center gap-2 p-4 rounded-xl",
+                "bg-accent/10 text-accent border-2 border-accent/30",
+                "transition-all active:scale-95 hover:bg-accent/20",
+                "touch-manipulation",
+              )}
+            >
+              <ArrowUpFromLine size={24} />
+              <span className="font-semibold text-sm">Picked</span>
+              <span className="text-xs opacity-70">Boosts probability</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

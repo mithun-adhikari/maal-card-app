@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils"
 import type { Card, CardProbability } from "@/lib/types"
-import { SUIT_CONFIG, VALUE_NAMES, PROBABILITY_CONFIG } from "@/lib/types"
+import { PROBABILITY_CONFIG, getCardImagePath } from "@/lib/types"
+import Image from "next/image"
 
 interface PlayingCardProps {
   card: Card
@@ -15,9 +16,9 @@ interface PlayingCardProps {
 }
 
 const sizeClasses = {
-  small: "h-12 w-9 text-xs",
-  medium: "h-16 w-12 text-sm",
-  large: "h-20 w-14 text-base",
+  small: "h-14 w-10",
+  medium: "h-[72px] w-[52px]",
+  large: "h-24 w-[68px]",
 }
 
 export function PlayingCard({
@@ -29,23 +30,19 @@ export function PlayingCard({
   size = "medium",
   disabled = false,
 }: PlayingCardProps) {
-  const suitConfig = SUIT_CONFIG[card.suit]
-  const valueName = VALUE_NAMES[card.value]
   const probConfig = PROBABILITY_CONFIG[probability]
-  const isRed = card.suit === "HEARTS" || card.suit === "DIAMONDS"
+  const imagePath = getCardImagePath(card)
 
   return (
     <button
       onClick={() => onPress?.(card)}
       disabled={disabled || probability === "IMPOSSIBLE"}
       className={cn(
-        "relative rounded-lg border-2 transition-all duration-200",
-        "flex flex-col items-center justify-center gap-0.5",
+        "relative rounded-lg border-2 transition-all duration-200 overflow-hidden",
         "touch-manipulation select-none",
-        "bg-card hover:bg-card/80",
         sizeClasses[size],
-        probability === "IMPOSSIBLE" && "opacity-30 cursor-not-allowed border-destructive/50 bg-destructive/10",
-        disabled && probability !== "IMPOSSIBLE" && "opacity-50 cursor-not-allowed border-muted bg-muted/20",
+        probability === "IMPOSSIBLE" && "opacity-30 cursor-not-allowed border-destructive/50",
+        disabled && probability !== "IMPOSSIBLE" && "opacity-50 cursor-not-allowed border-muted",
         probability === "VERY_LIKELY" && !disabled && "pulse-likely",
         isSelected
           ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary scale-105"
@@ -59,24 +56,26 @@ export function PlayingCard({
             : undefined,
       }}
     >
-      {/* Card value and suit */}
-      <span className="font-bold leading-none" style={{ color: isRed ? "#ef4444" : "#fafafa" }}>
-        {valueName}
-      </span>
-      <span className="leading-none" style={{ color: isRed ? "#ef4444" : "#fafafa" }}>
-        {suitConfig.symbol}
-      </span>
+      {/* Card image */}
+      <Image
+        src={imagePath || "/placeholder.svg"}
+        alt={`${card.value} of ${card.suit}`}
+        fill
+        className="object-cover"
+        sizes="(max-width: 768px) 52px, 68px"
+      />
 
       {/* Probability indicator dot */}
       {showProbability && probability !== "POSSIBLE" && !disabled && (
         <div
-          className={cn("absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-background")}
+          className={cn("absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-background z-10")}
           style={{ backgroundColor: probConfig.color }}
         />
       )}
 
+      {/* Checkmark for disabled/actioned cards */}
       {disabled && probability !== "IMPOSSIBLE" && (
-        <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-primary flex items-center justify-center">
+        <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-primary flex items-center justify-center z-10">
           <svg
             className="h-2 w-2 text-primary-foreground"
             fill="none"
